@@ -20,6 +20,12 @@
       cssVar("--series-3"),
       cssVar("--series-4"),
       cssVar("--series-5"),
+      cssVar("--series-6"),
+      cssVar("--series-7"),
+      cssVar("--series-8"),
+      cssVar("--series-9"),
+      cssVar("--series-10"),
+      cssVar("--series-11"),
     ],
   };
 
@@ -62,6 +68,7 @@
 
     sysCardsRow:     $("sysCardsRow"),
     sysChartScope:   $("sysChartScope"),
+    sysScopeHint:    $("sysScopeHint"),
     sysChartCpuNow:  $("sysChartCpuNow"),
     sysChartMemNow:  $("sysChartMemNow"),
     sysChartDiskNow: $("sysChartDiskNow"),
@@ -158,6 +165,8 @@
         minTop: 0,             // floor for the auto-scaled axis top
         floorPad: null,        // lift the axis off zero (null = keep at zero)
         windowSec: 300,
+        minWindowSec: 15,      // never shrink the rolling axis below this
+        maxSkewSec: 60,         // how far the data clock may lead the browser clock
         xMode: "rolling",      // "rolling" (live) | "fixed" (history)
         xMin: 0,
         xMax: 1,
@@ -167,11 +176,13 @@
         legendEl: null,        // DOM container for the legend
         onLegendToggle: null,  // (index) => void
         hideSingleLegend: false,
+        fillArea: "auto",      // "auto" (only when one curve is visible) | true | false
         maxBridge: 5,          // samples of missing data to bridge before breaking
       }, opts);
 
       this.series = [];
       this._legendBoxes = [];
+      this._visibleCount = 0;
       this._hover = null;      // { px } while the pointer is over the plot
       this._pts = [];          // cached screen coords of the last draw
       this._plot = null;
@@ -230,6 +241,28 @@
       for (const s of this.series) if (s) s.points = [];
     }
 
+    /** Timestamp of the newest point across all series (null if empty). */
+    _newestX() {
+      let newest = null;
+      for (const s of this.series) {
+        if (!s || !s.points.length) continue;
+        const x = s.points[s.points.length - 1].x;
+        if (newest == null || x > newest) newest = x;
+      }
+      return newest;
+    }
+
+    /** Timestamp of the oldest point across all series (null if empty). */
+    _oldestX() {
+      let oldest = null;
+      for (const s of this.series) {
+        if (!s || !s.points.length) continue;
+        const x = s.points[0].x;
+        if (oldest == null || x < oldest) oldest = x;
+      }
+      return oldest;
+    }
+
     toggle(index, visible) {
       if (this.series[index]) this.series[index].visible = visible;
     }
@@ -284,7 +317,7 @@
           item.type = "button";
           item.className = "legend-item" + (s.visible ? "" : " is-off");
           item.dataset.index = String(i);
-          item.title = `Toggle ${s.name}`;
+          item.title = `点击可隐藏/显示 ${s.fullName || s.name}`;
 
           const sw = document.createElement("span");
           sw.className = "swatch" + (s.dash && s.dash.length ? " dashed" : "");
@@ -362,7 +395,7 @@
         const p = this._nearest(s.points, px);
         if (!p) continue;
         if (stamp === null) stamp = p.x;
-        rows.push({ name: s.name, color: s.color, value: this.opts.valueFmt(p.y) });
+        rows.push({ name: s.fullName || s.name, color: s.color, value: this.opts.valueFmt(p.y) });
       }
       if (!rows.length) { this._hideTip(); return; }
 
@@ -430,9 +463,23 @@
         xMin = this.opts.xMin;
         xMax = this.opts.xMax;
       } else {
+        // The right edge is the newest sample we actually hold, NOT the
+        // browser clock. The panel is served to other machines on the LAN,
+        // and if their clock differs from the server's by even a minute the
+        // samples fall outside a browser-clock window and the chart looks
+        // empty. Anchoring on the data keeps the curve on screen.
+        const newest = this._newestX();
         const now = Date.now() / 1000;
-        xMin = now - this.opts.windowSec;
-        xMax = now;
+        const edge = newest != null ? Math.max(newest, now - this.opts.maxSkewSec) : now;
+        xMax = edge;
+        // Shrink the window while the series is still young, so a freshly
+        // started panel shows the data it has instead of a mostly blank
+        // five-minute axis. Once there is enough history the full window
+        // is used.
+        const oldest = this._oldestX();
+        const span = oldest != null ? Math.max(xMax - oldest, 1) : this.opts.windowSec;
+        const win = Math.min(this.opts.windowSec, Math.max(span, this.opts.minWindowSec));
+        xMin = xMax - win;
       }
       if (!(xMax > xMin)) xMax = xMin + 1;
 
@@ -506,8 +553,13 @@
 
       // ---- series ----
       const hasData = visible.length > 0;
+      // The area fill only reads well with a single curve; with several it
+      // stacks into a solid block and hides the lines it is meant to support.
+      const fillArea = this.opts.fillArea === true ||
+        (this.opts.fillArea !== false && visible.length === 1);
+      this._visibleCount = visible.length;
       for (const s of visible) {
-        this._drawSeries(s, xMin, xMax, xToPx, yToPx, x0, x1, y0, y1);
+        this._drawSeries(s, xMin, xMax, xToPx, yToPx, x0, x1, y0, y1, fillArea);
       }
 
       if (!hasData) {
@@ -515,7 +567,7 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.font = '12px system-ui, -apple-system, sans-serif';
-        ctx.fillText("Waiting for data…", (x0 + x1) / 2, (y0 + y1) / 2);
+        ctx.fillText("等待数据…", (x0 + x1) / 2, (y0 + y1) / 2);
       }
 
       // ---- crosshair ----
@@ -544,7 +596,7 @@
         }
         return out;
       }
-      // rolling: label relative to "now"
+      // rolling: label relative to the newest sample ("now")
       const now = xMax;
       const span = xMax - xMin;
       const candidates = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800];
@@ -552,13 +604,13 @@
       for (const c of candidates) { if (span / c <= 6) { step = c; break; } }
       for (let t = now; t >= xMin - 1e-6; t -= step) {
         const off = Math.round(now - t);
-        out.push({ t, label: off === 0 ? "now" : _fmtSpan(off) });
+        out.push({ t, label: off === 0 ? "现在" : _fmtSpan(off) });
       }
       return out;
     }
 
     /** Draw one series: smooth curve, gradient fill, end dot, gap bridging. */
-    _drawSeries(s, xMin, xMax, xToPx, yToPx, x0, x1, y0, y1) {
+    _drawSeries(s, xMin, xMax, xToPx, yToPx, x0, x1, y0, y1, fillArea) {
       const ctx = this.ctx;
       const pts = s.points.filter(
         (p) => p.x >= xMin - 1 && p.x <= xMax + 1 && p.y != null && !Number.isNaN(p.y)
@@ -595,8 +647,11 @@
       ctx.clip();
 
       // ---- area fill under the whole curve ----
+      // Only when a single curve is on screen: stacking one translucent
+      // gradient per series turns an 8-GPU chart into an opaque blob and
+      // the lines themselves become unreadable.
       const all = runs.flat();
-      if (all.length > 1) {
+      if (all.length > 1 && fillArea) {
         const grad = ctx.createLinearGradient(0, y0, 0, y1);
         grad.addColorStop(0, hexAlpha(s.color, 0.22));
         grad.addColorStop(1, hexAlpha(s.color, 0.0));
@@ -610,7 +665,9 @@
       }
 
       // ---- strokes ----
-      ctx.lineWidth = 2;
+      // Fewer pixels per line when several curves share the plot, otherwise
+      // eight 2px strokes bleed into each other.
+      ctx.lineWidth = this._visibleCount > 1 ? 1.4 : 2;
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
       ctx.strokeStyle = s.color;
@@ -720,10 +777,10 @@
   }
 
   function _fmtSpan(sec) {
-    if (sec < 60) return `${sec}s`;
+    if (sec < 60) return `${sec} 秒`;
     const m = Math.floor(sec / 60);
     const s = sec % 60;
-    return s ? `${m}m${s}s` : `${m}m`;
+    return s ? `${m} 分 ${s} 秒` : `${m} 分`;
   }
 
   // ============================================================
@@ -760,6 +817,12 @@
   }
   function severityToLevel(s) { return ["neutral", "ok", "warn", "crit"][s] || "neutral"; }
 
+  // Severity 0..3 → Chinese label for the system cards.
+  const SYS_STATE_TEXT = ["空闲", "正常", "偏高", "严重"];
+
+  // Severity 0..3 → Chinese label for the GPU cards.
+  const GPU_STATE_TEXT = ["空闲", "正常", "偏高", "严重"];
+
   // ============================================================
   // GPU cards
   // ============================================================
@@ -772,7 +835,7 @@
     root.setAttribute("role", "button");
     root.setAttribute("tabindex", "0");
     root.setAttribute("aria-pressed", "false");
-    root.title = `Focus on GPU ${sample.index} (click again to restore)`;
+    root.title = `聚焦 GPU ${sample.index}（再次点击恢复全部）`;
     root.addEventListener("click", () => focusGpu(sample.index));
     root.addEventListener("keydown", (ev) => {
       if (ev.key === "Enter" || ev.key === " ") {
@@ -790,13 +853,13 @@
       </div>
       <div class="gpu-card-kpi">
         <span class="value">—</span><span class="unit">%</span>
-        <span class="cap">Utilization</span>
+        <span class="cap">使用率</span>
       </div>
       <div class="gpu-bar"><div class="gpu-bar-fill" style="width:0%"></div></div>
       <dl class="kv-grid kv-grid-gpu">
-        <div class="kv kv-wide"><dt class="k">VRAM</dt><dd class="v col-mem">—</dd></div>
-        <div class="kv"><dt class="k">Power</dt><dd class="v col-power">—</dd></div>
-        <div class="kv"><dt class="k">Temp</dt><dd class="v col-temp">—</dd></div>
+        <div class="kv kv-wide"><dt class="k">显存</dt><dd class="v col-mem">—</dd></div>
+        <div class="kv"><dt class="k">功耗</dt><dd class="v col-power">—</dd></div>
+        <div class="kv"><dt class="k">温度</dt><dd class="v col-temp">—</dd></div>
       </dl>
     `;
     return {
@@ -822,10 +885,7 @@
     const sev = Math.max(severityUtil(u), severityMem(memPct), severityTemp(t));
     const level = severityToLevel(sev);
     refs.root.dataset.level = level;
-    refs.stateText.textContent =
-      level === "crit" ? "Critical" :
-      level === "warn" ? "Warning"  :
-      level === "ok"   ? "Healthy"  : "Idle";
+    refs.stateText.textContent = GPU_STATE_TEXT[sev];
 
     refs.kpiValue.textContent = u != null ? Math.round(u).toString() : "—";
     // The bar tracks the headline number (utilization), not a different metric.
@@ -852,20 +912,20 @@
   function makeSysCards() {
     const refs = {};
     refs.cpu = makeSysCard({
-      tag: "CPU", cap: "Utilization", unit: "%",
-      kv: [["Cores", "—"], ["Frequency", "—"]],
+      tag: "CPU", cap: "使用率", unit: "%",
+      kv: [["核心数", "—"], ["频率", "—"]],
       extraBottom: true,
     });
     refs.mem = makeSysCard({
-      tag: "Memory", cap: "Utilization", unit: "%",
-      kv: [["Used", "—"], ["Total", "—"]],
+      tag: "内存", cap: "使用率", unit: "%",
+      kv: [["已用", "—"], ["总量", "—"]],
     });
     refs.disk = makeSysCard({
-      tag: "Disk", cap: "Utilization", unit: "%",
-      kv: [["Used", "—"], ["Free", "—"]],
+      tag: "磁盘", cap: "使用率", unit: "%",
+      kv: [["已用", "—"], ["剩余", "—"]],
     });
     refs.net = makeSysCard({
-      tag: "Network", cap: "Throughput", unit: "MB/s",
+      tag: "网络", cap: "吞吐", unit: "MB/s",
       isNetwork: true,
     });
     els.sysCardsRow.appendChild(refs.cpu.root);
@@ -883,8 +943,8 @@
     if (extraBottom) bottomHtml = `<div class="cpu-cores"></div>`;
     if (isNetwork) {
       bottomHtml = `<dl class="kv-grid cols-2">
-        <div class="kv"><dt class="k">Down</dt><dd class="v rx">—</dd></div>
-        <div class="kv"><dt class="k">Up</dt><dd class="v tx">—</dd></div>
+        <div class="kv"><dt class="k">下行</dt><dd class="v rx">—</dd></div>
+        <div class="kv"><dt class="k">上行</dt><dd class="v tx">—</dd></div>
       </dl>`;
     }
     root.innerHTML = `
@@ -896,11 +956,11 @@
         <span class="value">—</span><span class="unit">${unit}</span>
         <span class="cap">${cap}</span>
       </div>
-      ${extraBottom ? bottomHtml : ""}
       <div class="sys-bar"><div class="sys-bar-fill" style="width:0%"></div></div>
       ${isNetwork ? bottomHtml : `<dl class="kv-grid cols-2">${
         kv.map(([k, v]) => `<div class="kv"><dt class="k">${k}</dt><dd class="v">${v}</dd></div>`).join("")
       }</dl>`}
+      ${extraBottom ? bottomHtml : ""}
     `;
     return {
       root,
@@ -922,26 +982,25 @@
     {
       const sev = severitySysPct(sys.cpu_pct);
       refs.cpu.root.dataset.level = severityToLevel(sev);
-      refs.cpu.stateText.textContent =
-        sev >= 3 ? "Critical" : sev >= 2 ? "Warning" : sev >= 1 ? "Busy" : "Idle";
+      refs.cpu.stateText.textContent = SYS_STATE_TEXT[sev];
       refs.cpu.kpiValue.textContent = sys.cpu_pct != null ? Math.round(sys.cpu_pct) : "—";
       refs.cpu.barFill.style.width =
         sys.cpu_pct != null ? `${clamp(sys.cpu_pct, 0, 100).toFixed(1)}%` : "0%";
 
       const cores = sys.cpu_per_core || [];
-      if (refs.cpu.cores && cores.length) {
-        if (refs.cpu.cores.children.length !== cores.length) {
-          refs.cpu.cores.innerHTML = cores.map(() => `<div class="core" style="height:3px"></div>`).join("");
+      if (refs.cpu.cores) {
+        const binned = binCoreLoad(cores, CORE_COLS);
+        if (refs.cpu.cores.children.length !== binned.length) {
+          refs.cpu.cores.innerHTML = binned.map(() => `<div class="core"></div>`).join("");
         }
         [...refs.cpu.cores.children].forEach((el, i) => {
-          const pct = clamp(cores[i] || 0, 0, 100);
-          el.style.height = `${Math.max(3, (pct / 100) * 30).toFixed(1)}px`;
+          el.style.height = `${Math.max(2, (binned[i] / 100) * 30).toFixed(1)}px`;
         });
       }
       refs.cpu.kvCells.forEach((cell, i) => {
         const label = refs.cpu.kvLabels[i];
-        if (label === "Cores") cell.textContent = cores.length ? String(cores.length) : "—";
-        else if (label === "Frequency") {
+        if (label === "核心数") cell.textContent = cores.length ? String(cores.length) : "—";
+        else if (label === "频率") {
           cell.textContent = sys.cpu_freq_mhz != null ? `${Math.round(sys.cpu_freq_mhz)} MHz` : "—";
         }
       });
@@ -951,16 +1010,15 @@
     {
       const sev = severitySysPct(sys.mem_pct);
       refs.mem.root.dataset.level = severityToLevel(sev);
-      refs.mem.stateText.textContent =
-        sev >= 3 ? "Critical" : sev >= 2 ? "Warning" : sev >= 1 ? "Busy" : "Healthy";
+      refs.mem.stateText.textContent = SYS_STATE_TEXT[sev];
       refs.mem.kpiValue.textContent = sys.mem_pct != null ? Math.round(sys.mem_pct) : "—";
       refs.mem.barFill.style.width =
         sys.mem_pct != null ? `${clamp(sys.mem_pct, 0, 100).toFixed(1)}%` : "0%";
       refs.mem.kvCells.forEach((cell, i) => {
         const label = refs.mem.kvLabels[i];
-        if (label === "Used" && sys.mem_used_mb != null) {
+        if (label === "已用" && sys.mem_used_mb != null) {
           cell.textContent = `${(sys.mem_used_mb / 1024).toFixed(1)} GB`;
-        } else if (label === "Total" && sys.mem_total_mb != null) {
+        } else if (label === "总量" && sys.mem_total_mb != null) {
           cell.textContent = `${(sys.mem_total_mb / 1024).toFixed(1)} GB`;
         }
       });
@@ -970,16 +1028,15 @@
     {
       const sev = severitySysPct(sys.disk_pct);
       refs.disk.root.dataset.level = severityToLevel(sev);
-      refs.disk.stateText.textContent =
-        sev >= 3 ? "Critical" : sev >= 2 ? "Warning" : sev >= 1 ? "Busy" : "Healthy";
+      refs.disk.stateText.textContent = SYS_STATE_TEXT[sev];
       refs.disk.kpiValue.textContent = sys.disk_pct != null ? Math.round(sys.disk_pct) : "—";
       refs.disk.barFill.style.width =
         sys.disk_pct != null ? `${clamp(sys.disk_pct, 0, 100).toFixed(1)}%` : "0%";
       refs.disk.kvCells.forEach((cell, i) => {
         const label = refs.disk.kvLabels[i];
-        if (label === "Used" && sys.disk_used_gb != null) {
+        if (label === "已用" && sys.disk_used_gb != null) {
           cell.textContent = `${sys.disk_used_gb.toFixed(1)} GB`;
-        } else if (label === "Free" && sys.disk_total_gb != null && sys.disk_used_gb != null) {
+        } else if (label === "剩余" && sys.disk_total_gb != null && sys.disk_used_gb != null) {
           cell.textContent = `${(sys.disk_total_gb - sys.disk_used_gb).toFixed(1)} GB`;
         }
       });
@@ -988,7 +1045,7 @@
     // ---- Network (no thresholds; always live) ----
     {
       refs.net.root.dataset.level = "neutral";
-      refs.net.stateText.textContent = "Live";
+      refs.net.stateText.textContent = "实时";
       const rx = sys.net_rx_mb_s || 0;
       const tx = sys.net_tx_mb_s || 0;
       refs.net.kpiValue.textContent = rx.toFixed(2);
@@ -998,6 +1055,34 @@
       if (refs.net.netRx) refs.net.netRx.textContent = `${rx.toFixed(2)} MB/s`;
       if (refs.net.netTx) refs.net.netTx.textContent = `${tx.toFixed(2)} MB/s`;
     }
+  }
+
+  // Number of columns in the per-core strip. 24 fits a card at any width and
+  // stays readable on a 4-core box as well as a 256-core server.
+  const CORE_COLS = 24;
+  const CORE_COLS_MIN = 8;   // never draw fewer bars than this
+
+  /**
+   * Bin per-core load into `cols` buckets, keeping the peak of each bucket.
+   * Peak (not average) because a single saturated core is what an operator
+   * needs to see — averaging hides it.
+   */
+  function binCoreLoad(cores, cols) {
+    if (!cores.length) return [];
+    if (cores.length <= cols) return cores.map((c) => clamp(c || 0, 0, 100));
+    const out = [];
+    const size = cores.length / cols;
+    for (let i = 0; i < cols; i++) {
+      const from = Math.floor(i * size);
+      const to = Math.max(from + 1, Math.floor((i + 1) * size));
+      let peak = 0;
+      for (let j = from; j < to && j < cores.length; j++) {
+        const v = cores[j] || 0;
+        if (v > peak) peak = v;
+      }
+      out.push(clamp(peak, 0, 100));
+    }
+    return out;
   }
 
   // ============================================================
@@ -1023,7 +1108,7 @@
 
     if (!rows.length) {
       els.procBody.innerHTML =
-        `<tr class="empty-row"><td colspan="4">No running processes</td></tr>`;
+        `<tr class="empty-row"><td colspan="4">没有正在运行的进程</td></tr>`;
       return;
     }
     els.procBody.innerHTML = rows.map((r) =>
@@ -1101,10 +1186,10 @@
     });
 
     state.sysCharts.cpu.setSeries(0, "CPU", TOKENS.series[0]);
-    state.sysCharts.mem.setSeries(0, "Memory", TOKENS.series[0]);
-    state.sysCharts.disk.setSeries(0, "Disk", TOKENS.series[0]);
-    state.sysCharts.net.setSeries(0, "Down", TOKENS.series[0]);
-    state.sysCharts.net.setSeries(1, "Up", TOKENS.series[1]);
+    state.sysCharts.mem.setSeries(0, "内存", TOKENS.series[0]);
+    state.sysCharts.disk.setSeries(0, "磁盘", TOKENS.series[0]);
+    state.sysCharts.net.setSeries(0, "下行", TOKENS.series[0]);
+    state.sysCharts.net.setSeries(1, "上行", TOKENS.series[1]);
 
     // The Network chart has two series, so it keeps a real legend; the
     // single-series charts surface their value in the card header instead.
@@ -1158,10 +1243,10 @@
     if (n <= 1) {
       els.chartScope.textContent = "";
     } else if (state.visible.size === n) {
-      els.chartScope.textContent = `All ${n} GPUs`;
+      els.chartScope.textContent = `全部 ${n} 张显卡`;
     } else if (state.visible.size === 1) {
       const [i] = [...state.visible];
-      els.chartScope.textContent = `GPU ${i} only · click the card again to restore`;
+      els.chartScope.textContent = `仅 GPU ${i} · 再次点击卡片恢复`;
     } else {
       const picked = [...state.visible].sort((a, b) => a - b).map((i) => `GPU ${i}`);
       els.chartScope.textContent = picked.join(" / ");
@@ -1185,11 +1270,16 @@
     state.gpuNames.forEach((name, i) => {
       const color = TOKENS.series[i % TOKENS.series.length];
       const dash = DASHES[Math.floor(i / TOKENS.series.length) % DASHES.length];
-      const short = shortGpuName(name);
-      const label = short ? `GPU ${i} · ${short}` : `GPU ${i}`;
+      // The legend shows only "GPU n" — with 8 cards the full model name
+      // pushed the legend onto three rows and squeezed the plot area. The
+      // model name stays available as the tooltip.
+      const label = `GPU ${i}`;
+      const full = `GPU ${i} · ${shortGpuName(name)}`;
       // GPU charts only — this must never touch the system charts.
       for (const chart of Object.values(state.gpuCharts)) {
         chart.setSeries(i, label, color, dash);
+        const s = chart.series[i];
+        if (s) s.fullName = full;
       }
     });
   }
@@ -1248,7 +1338,7 @@
         connected: "ok", connecting: "connecting", disconnected: "crit",
       }[stateName] || "warn");
     els.statusText.textContent = ({
-      connected: "Streaming", connecting: "Connecting", disconnected: "Offline",
+      connected: "推流中", connecting: "连接中", disconnected: "已断开",
     }[stateName] || "—");
   }
 
@@ -1308,14 +1398,11 @@
       const tmp  = single ? pool[0].temp_c : max((s) => s.temp_c);
 
       const tag = single ? "" : (pool.length === samples.length ? "Σ " : "max ");
-      setReadout(els.chartUtilNow, has((s) => s.util_pct) ? tag + pctValue(util) : null,
-        tag ? `${tag.trim()} across ${pool.length} GPUs` : "");
-      setReadout(els.chartMemNow, has((s) => s.mem_used_mb) ? tag + gbValue(mem / 1024) : null,
-        tag ? `${tag.trim()} across ${pool.length} GPUs` : "");
-      setReadout(els.chartPowerNow, has((s) => s.power_w) ? tag + wattValue(pw) : null,
-        tag ? `${tag.trim()} across ${pool.length} GPUs` : "");
-      setReadout(els.chartTempNow, tmp === -Infinity ? null : tag + degValue(tmp),
-        tag ? `${tag.trim()} across ${pool.length} GPUs` : "");
+      const hint = tag ? `${tag.trim()}（${pool.length} 张显卡）` : "";
+      setReadout(els.chartUtilNow, has((s) => s.util_pct) ? tag + pctValue(util) : null, hint);
+      setReadout(els.chartMemNow, has((s) => s.mem_used_mb) ? tag + gbValue(mem / 1024) : null, hint);
+      setReadout(els.chartPowerNow, has((s) => s.power_w) ? tag + wattValue(pw) : null, hint);
+      setReadout(els.chartTempNow, tmp === -Infinity ? null : tag + degValue(tmp), hint);
     }
 
     if (sys) {
@@ -1349,8 +1436,8 @@
   }
 
   function applyToggleButton() {
-    els.toggleBtn.textContent = state.running ? "Pause" : "Resume";
-    els.statusText.textContent = state.running ? "Streaming" : "Paused";
+    els.toggleBtn.textContent = state.running ? "暂停" : "继续";
+    els.statusText.textContent = state.running ? "推流中" : "已暂停";
     if (state.available) {
       els.statusPill.className = "status-pill " + (state.running ? "ok" : "warn");
     }
@@ -1420,6 +1507,9 @@
     for (const chart of allCharts()) chart.draw();
     state.visible = new Set(state.gpuNames.map((_, i) => i));
     for (const chart of allCharts()) chart.opts.xMode = "fixed";
+    // The host cards keep showing live values in history mode, so say so —
+    // otherwise they look like the numbers for the queried day.
+    if (els.sysScopeHint) els.sysScopeHint.textContent = "实时快照（非历史值）";
     refreshHistoryDates().then(() => {
       if (els.histDate.value) runHistoryQuery();
     });
@@ -1431,6 +1521,7 @@
       chart.clear();
     }
     state.visible = new Set(state.gpuNames.map((_, i) => i));
+    if (els.sysScopeHint) els.sysScopeHint.textContent = "实时快照";
     applyVisibility();
     rehydrateLive();
     connectSSE();
@@ -1457,7 +1548,7 @@
   }
 
   async function refreshHistoryDates() {
-    els.histStatus.textContent = "Querying dates…";
+    els.histStatus.textContent = "正在查询日期…";
     els.histStatus.classList.remove("error");
     const source = els.histSource.value;
     document.body.dataset.histSource = source;
@@ -1466,11 +1557,11 @@
       const r = await (await fetch(url)).json();
       const files = r.files || [];
       els.histDate.innerHTML = files.map((f) =>
-        `<option value="${f.date}">${f.date} · ${fmtBytes(f.size_bytes)} · ${f.row_count} rows</option>`
+        `<option value="${f.date}">${f.date} · ${fmtBytes(f.size_bytes)} · ${f.row_count} 行</option>`
       ).join("");
       if (files.length) els.histDate.value = files[0].date;
       if (files.length === 0) {
-        els.histStatus.textContent = "No history files available";
+        els.histStatus.textContent = "没有可用的历史文件";
         els.histStatus.classList.add("error");
         els.histApply.disabled = true;
         return;
@@ -1482,17 +1573,17 @@
       if (isGpu) {
         const names = state.gpuNames;
         els.histGpu.innerHTML =
-          `<option value="">All (${names.length})</option>` +
+          `<option value="">全部（${names.length}）</option>` +
           names.map((n, i) => `<option value="${i}">GPU ${i} · ${shortGpuName(n)}</option>`).join("");
       } else {
-        els.histGpu.innerHTML = `<option value="">N/A</option>`;
+        els.histGpu.innerHTML = `<option value="">不适用</option>`;
         els.histGpu.value = "";
       }
       els.histStart.value = "";
       els.histEnd.value = "";
-      els.histStatus.textContent = `${files.length} file${files.length === 1 ? "" : "s"} found`;
+      els.histStatus.textContent = `找到 ${files.length} 个文件`;
     } catch (e) {
-      els.histStatus.textContent = "Cannot read date list: " + e.message;
+      els.histStatus.textContent = "无法读取日期列表：" + e.message;
       els.histStatus.classList.add("error");
     }
   }
@@ -1500,7 +1591,7 @@
   async function runHistoryQuery() {
     const date = els.histDate.value;
     if (!date) {
-      els.histStatus.textContent = "Pick a date first";
+      els.histStatus.textContent = "请先选择日期";
       els.histStatus.classList.add("error");
       return;
     }
@@ -1516,7 +1607,7 @@
 
     const endpoint = source === "system" ? "/api/system/history_query" : "/api/history_query";
 
-    els.histStatus.textContent = "Querying…";
+    els.histStatus.textContent = "正在查询…";
     els.histStatus.classList.remove("error");
     els.histApply.disabled = true;
     try {
@@ -1587,15 +1678,15 @@
 
       const lo = data.start.slice(11, 16);
       const hi = data.end.slice(11, 16);
-      const truncated = data.truncated ? " · sampled" : "";
-      const label = source === "system" ? "system" : (gpu === "" ? "all GPUs" : `GPU ${gpu}`);
+      const truncated = data.truncated ? " · 已抽样" : "";
+      const label = source === "system" ? "系统" : (gpu === "" ? "全部显卡" : `GPU ${gpu}`);
       els.histStatus.textContent =
-        `${data.row_count} rows · ${date} ${lo}–${hi} · ${label}${truncated}`;
+        `${data.row_count} 行 · ${date} ${lo}–${hi} · ${label}${truncated}`;
       els.histStatus.classList.remove("error");
       els.chartScope.textContent = `${date} ${lo}–${hi} · ${label}`;
       els.sysChartScope.textContent = els.chartScope.textContent;
     } catch (e) {
-      els.histStatus.textContent = "Query failed: " + e.message;
+      els.histStatus.textContent = "查询失败：" + e.message;
       els.histStatus.classList.add("error");
     } finally {
       els.histApply.disabled = false;
@@ -1635,7 +1726,7 @@
       els.cardsRow.innerHTML = "";
       state.cards = [];
       if (!state.running) {
-        els.statusText.textContent = "Idle";
+        els.statusText.textContent = "空闲";
         els.statusPill.className = "status-pill warn";
       }
       return;
@@ -1643,7 +1734,7 @@
 
     els.noGpuNotice.hidden = true;
     els.histSource.querySelector('option[value="gpu"]').disabled = false;
-    els.statusText.textContent = state.running ? "Streaming" : "Paused";
+    els.statusText.textContent = state.running ? "推流中" : "已暂停";
     els.statusPill.className = "status-pill " + (state.running ? "ok" : "warn");
 
     if (state.cards.length !== state.gpuNames.length) {
@@ -1677,7 +1768,7 @@
         ev.preventDefault();
         const m = el.dataset.nav;
         if (m === "live" || m === "history") setMode(m);
-        else if (m === "settings") alert("No settings yet.");
+        else if (m === "settings") alert("暂无设置项。");
       });
     });
 
