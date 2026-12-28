@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
   <title>GPU Watching</title>
-  <!-- No webfont CDN: the panel must render instantly on any LAN host,
-       including machines with no internet access. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
-<body data-mode="live">
+<body data-mode="live" data-hist-source="gpu">
 
 <div class="app-shell">
 
@@ -16,49 +18,43 @@
   <aside class="sidebar" aria-label="Primary navigation">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-             stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="18" height="18" rx="3"/>
-          <rect x="7" y="7" width="10" height="10" rx="1.5"/>
-          <path d="M9 1v2M15 1v2M9 21v2M15 21v2M1 9h2M1 15h2M21 9h2M21 15h2"/>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="6" width="18" height="12" rx="2"></rect>
+          <path d="M7 10v4M11 10v4M15 10v4"></path>
         </svg>
       </span>
       <span class="brand-text">GPU Watching</span>
     </div>
 
     <nav class="nav">
-      <div class="nav-section">Infrastructure</div>
-      <a class="nav-item active" data-nav="live">
+      <div class="nav-section">Monitor</div>
+      <a class="nav-item active" data-nav="live" href="#live">
         <span class="nav-glyph" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-               stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
-            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
-            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
-            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="8" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="5" rx="1.5"></rect>
+            <rect x="14" y="12" width="7" height="9" rx="1.5"></rect>
+            <rect x="3" y="15" width="7" height="6" rx="1.5"></rect>
           </svg>
         </span>
         <span class="nav-text">Dashboard</span>
       </a>
-      <a class="nav-item" data-nav="history">
+      <a class="nav-item" data-nav="history" href="#history">
         <span class="nav-glyph" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-               stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
-            <path d="M3 3v5h5"/>
-            <path d="M12 7v5l3.5 2"/>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
           </svg>
         </span>
         <span class="nav-text">History</span>
       </a>
 
       <div class="nav-section">System</div>
-      <a class="nav-item" data-nav="settings">
+      <a class="nav-item" data-nav="settings" href="#settings">
         <span class="nav-glyph" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-               stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v0a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"></path>
           </svg>
         </span>
         <span class="nav-text">Settings</span>
@@ -66,7 +62,8 @@
     </nav>
 
     <div class="sidebar-footer">
-      v1.0<span class="sep" id="footerSep">·</span><span id="footerDriver">—</span>
+      <span class="sf-row"><span class="sf-k">VERSION</span><span class="sf-v">1.0</span></span>
+      <span class="sf-row"><span class="sf-k">DRIVER</span><span class="sf-v" id="footerDriver">—</span></span>
     </div>
   </aside>
 
@@ -76,13 +73,14 @@
     <!-- Topbar -->
     <header class="topbar">
       <div class="topbar-title">
-        <h1 id="topbarHeading">Dashboard</h1>
+        <h1 id="topbarHeading">Overview</h1>
       </div>
       <div class="topbar-meta">
         <span class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">—</span></span>
-        <span id="tbGpuMeta"><span class="sep">·</span> <span id="tbGpus">—</span></span>
-        <span id="tbDriverMeta"><span class="sep">·</span> Driver <span class="val" id="tbDriver">—</span></span>
-        <span><span class="sep">·</span> Last <span class="val" id="tbLast">—</span></span>
+        <span class="meta-sep" aria-hidden="true"></span>
+        <span class="meta-item"><span class="meta-k">GPUs</span><span class="val" id="tbGpus">—</span></span>
+        <span class="meta-item"><span class="meta-k">Driver</span><span class="val" id="tbDriver">—</span></span>
+        <span class="meta-item"><span class="meta-k">Updated</span><span class="val" id="tbLast">—</span></span>
       </div>
     </header>
 
@@ -125,13 +123,13 @@
         <button id="exportBtn" type="button">Export CSV</button>
         <span class="spacer"></span>
         <span class="ctrl-label">CSV</span>
-        <span class="val" id="tbCsv" style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-2)">—</span>
+        <span class="val mono" id="tbCsv">—</span>
       </div>
 
       <!-- ─── No-GPU notice (sits above everything else) ─── -->
       <section id="noGpuNotice" class="notice live-only" hidden>
-        <strong>No GPU</strong>
-        No NVIDIA GPU detected — GPU metrics are unavailable. Host monitoring below is running normally.
+        <strong>Notice</strong>
+        No NVIDIA GPU detected. This program requires an NVIDIA card with the proprietary driver installed.
       </section>
 
       <!-- ─── System health (always visible) ────────────── -->
@@ -141,7 +139,7 @@
       </section>
 
       <!-- ─── KPI / GPU Cluster (live only) ──────────────── -->
-      <section class="section live-only" id="gpuSection" aria-label="GPU cluster">
+      <section class="section live-only" aria-label="GPU cluster">
         <h2 class="section-title">
           GPU Cluster
           <span class="section-hint" id="kpiHint" hidden>Click a card to focus</span>
@@ -150,7 +148,7 @@
       </section>
 
       <!-- ─── Charts (both modes) ────────────────────────── -->
-      <section class="section" id="gpuChartsSection" aria-label="Performance charts">
+      <section class="section gpu-only" aria-label="Performance charts">
         <h2 class="section-title">
           Performance
           <span class="section-hint" id="chartScope"></span>
@@ -159,36 +157,48 @@
           <div class="chart-card">
             <div class="chart-card-head">
               <h3>GPU Utilization</h3>
-              <span class="live-now" id="chartUtilNow">—</span>
+              <span class="chart-readout" id="chartUtilNow">—</span>
             </div>
-            <canvas id="chartUtil"></canvas>
+            <div class="chart-legend" id="legendUtil"></div>
+            <div class="chart-plot">
+              <canvas id="chartUtil"></canvas>
+            </div>
           </div>
           <div class="chart-card">
             <div class="chart-card-head">
               <h3>VRAM Usage</h3>
-              <span class="live-now" id="chartMemNow">—</span>
+              <span class="chart-readout" id="chartMemNow">—</span>
             </div>
-            <canvas id="chartMem"></canvas>
+            <div class="chart-legend" id="legendMem"></div>
+            <div class="chart-plot">
+              <canvas id="chartMem"></canvas>
+            </div>
           </div>
           <div class="chart-card">
             <div class="chart-card-head">
               <h3>Power Draw</h3>
-              <span class="live-now" id="chartPowerNow">—</span>
+              <span class="chart-readout" id="chartPowerNow">—</span>
             </div>
-            <canvas id="chartPower"></canvas>
+            <div class="chart-legend" id="legendPower"></div>
+            <div class="chart-plot">
+              <canvas id="chartPower"></canvas>
+            </div>
           </div>
           <div class="chart-card">
             <div class="chart-card-head">
               <h3>Temperature</h3>
-              <span class="live-now" id="chartTempNow">—</span>
+              <span class="chart-readout" id="chartTempNow">—</span>
             </div>
-            <canvas id="chartTemp"></canvas>
+            <div class="chart-legend" id="legendTemp"></div>
+            <div class="chart-plot">
+              <canvas id="chartTemp"></canvas>
+            </div>
           </div>
         </div>
       </section>
 
       <!-- ─── System charts (always visible) ─────────────── -->
-      <section class="section" aria-label="System charts">
+      <section class="section sys-only" aria-label="System charts">
         <h2 class="section-title">
           System Trends
           <span class="section-hint" id="sysChartScope"></span>
@@ -197,48 +207,62 @@
           <div class="chart-card">
             <div class="chart-card-head">
               <h3>CPU</h3>
-              <span class="live-now" id="sysChartCpuNow">—</span>
+              <span class="chart-readout" id="sysChartCpuNow">—</span>
             </div>
-            <canvas id="chartSysCpu"></canvas>
+            <div class="chart-legend" id="legendSysCpu"></div>
+            <div class="chart-plot">
+              <canvas id="chartSysCpu"></canvas>
+            </div>
           </div>
           <div class="chart-card">
             <div class="chart-card-head">
               <h3>Memory</h3>
-              <span class="live-now" id="sysChartMemNow">—</span>
+              <span class="chart-readout" id="sysChartMemNow">—</span>
             </div>
-            <canvas id="chartSysMem"></canvas>
+            <div class="chart-legend" id="legendSysMem"></div>
+            <div class="chart-plot">
+              <canvas id="chartSysMem"></canvas>
+            </div>
           </div>
           <div class="chart-card">
             <div class="chart-card-head">
               <h3>Disk</h3>
-              <span class="live-now" id="sysChartDiskNow">—</span>
+              <span class="chart-readout" id="sysChartDiskNow">—</span>
             </div>
-            <canvas id="chartSysDisk"></canvas>
+            <div class="chart-legend" id="legendSysDisk"></div>
+            <div class="chart-plot">
+              <canvas id="chartSysDisk"></canvas>
+            </div>
           </div>
           <div class="chart-card">
             <div class="chart-card-head">
               <h3>Network</h3>
-              <span class="live-now" id="sysChartNetNow">—</span>
+              <span class="chart-readout" id="sysChartNetNow">—</span>
             </div>
-            <canvas id="chartSysNet"></canvas>
+            <div class="chart-legend" id="legendSysNet"></div>
+            <div class="chart-plot">
+              <canvas id="chartSysNet"></canvas>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- ─── Process table (live only, GPU only) ────────── -->
-      <section class="section live-only" id="processSection" aria-label="Processes">
+      <!-- ─── Process table (live only) ──────────────────── -->
+      <section class="section live-only" aria-label="Processes">
         <h2 class="section-title">Processes</h2>
-        <table class="process-table">
-          <thead>
-            <tr>
-              <th>GPU</th>
-              <th>PID</th>
-              <th>Process</th>
-              <th style="text-align:right">VRAM (MB)</th>
-            </tr>
-          </thead>
-          <tbody id="procBody"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table class="process-table">
+            <thead>
+              <tr>
+                <th>GPU</th>
+                <th>PID</th>
+                <th>Process</th>
+                <th style="text-align:right">VRAM</th>
+              </tr>
+            </thead>
+            <tbody id="procBody"></tbody>
+          </table>
+        </div>
       </section>
 
     </main>
