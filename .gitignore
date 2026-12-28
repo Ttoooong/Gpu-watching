@@ -31,3 +31,6 @@ logs/
 _e2e_*.py
 _repro_*.py
 test_*.png
+
+# Uploaded scratch files (screenshots pasted into chat, etc.)
+.uploads/
