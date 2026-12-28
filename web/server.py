@@ -292,7 +292,7 @@ def _parse_window(date: str, start: Optional[str], end: Optional[str]) -> tuple:
     try:
         d = datetime.strptime(date, "%Y-%m-%d").date()
     except ValueError:
-        raise HTTPException(400, f"Cannot parse date: {date}")
+        raise HTTPException(400, f"无法解析日期：{date}")
 
     def _boundary(raw: Optional[str], fallback_h: int, fallback_m: int, fallback_s: int) -> datetime:
         """Parse a window edge as HH:MM[:SS] (local time) or a full ISO stamp."""
@@ -307,16 +307,16 @@ def _parse_window(date: str, start: Optional[str], end: Optional[str]) -> tuple:
             try:
                 return datetime(d.year, d.month, d.day, hh, mm, ss)
             except ValueError:
-                raise HTTPException(400, f"Cannot parse time: {raw}")
+                raise HTTPException(400, f"无法解析时间：{raw}")
         try:
             return datetime.fromisoformat(raw)
         except ValueError:
-            raise HTTPException(400, f"Cannot parse time: {raw}")
+            raise HTTPException(400, f"无法解析时间：{raw}")
 
     s = _boundary(start, 0, 0, 0)
     e = _boundary(end, 23, 59, 59)
     if s >= e:
-        raise HTTPException(400, "start must be earlier than end")
+        raise HTTPException(400, "起始时间必须早于结束时间")
     return s, e
 
 
@@ -418,7 +418,7 @@ async def post_stop() -> dict:
 async def post_interval(body: IntervalBody) -> dict:
     ms = int(body.interval_ms)
     if ms < 100 or ms > 60_000:
-        raise HTTPException(400, "interval_ms must be between 100 and 60000")
+        raise HTTPException(400, "采样间隔必须在 100 ~ 60000 毫秒之间")
     state.interval_ms = ms
     if state.running:
         await _ensure_stopped()
@@ -441,11 +441,11 @@ async def get_export(
     end_dt = _parse_dt(end) or datetime.now()
     start_dt = _parse_dt(start) or (end_dt - timedelta(hours=1))
     if start_dt >= end_dt:
-        raise HTTPException(400, "start must be earlier than end")
+        raise HTTPException(400, "起始时间必须早于结束时间")
 
     rows = logger.query(start_dt, end_dt, gpu_index=gpu)
     if not rows:
-        raise HTTPException(404, "No data in the selected time range")
+        raise HTTPException(404, "所选时间段内没有数据")
 
     buf = io.StringIO()
     writer = csv.DictWriter(buf, fieldnames=list(rows[0].keys()))
@@ -467,7 +467,7 @@ def _parse_dt(s: Optional[str]) -> Optional[datetime]:
     try:
         return datetime.fromisoformat(s)
     except ValueError:
-        raise HTTPException(400, f"Cannot parse time: {s}")
+        raise HTTPException(400, f"无法解析时间：{s}")
 
 
 # ---- SSE: live stream ----

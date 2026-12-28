@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
-  <title>GPU Watching</title>
+  <title>GPU 监控面板</title>
   <!-- No webfont CDN: the panel must render instantly on any LAN host,
        including machines with no internet access. -->
   <link rel="stylesheet" href="/static/style.css" />
@@ -14,7 +14,7 @@
 <div class="app-shell">
 
   <!-- ─── Sidebar ──────────────────────────────────────────── -->
-  <aside class="sidebar" aria-label="Primary navigation">
+  <aside class="sidebar" aria-label="主导航">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -22,11 +22,11 @@
           <path d="M7 10v4M11 10v4M15 10v4"></path>
         </svg>
       </span>
-      <span class="brand-text">GPU Watching</span>
+      <span class="brand-text">GPU 监控</span>
     </div>
 
     <nav class="nav">
-      <div class="nav-section">Monitor</div>
+      <div class="nav-section">监控</div>
       <a class="nav-item active" data-nav="live" href="#live">
         <span class="nav-glyph" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -36,7 +36,7 @@
             <rect x="3" y="15" width="7" height="6" rx="1.5"></rect>
           </svg>
         </span>
-        <span class="nav-text">Dashboard</span>
+        <span class="nav-text">实时监控</span>
       </a>
       <a class="nav-item" data-nav="history" href="#history">
         <span class="nav-glyph" aria-hidden="true">
@@ -45,10 +45,10 @@
             <path d="M12 7v5l3 2"></path>
           </svg>
         </span>
-        <span class="nav-text">History</span>
+        <span class="nav-text">历史回放</span>
       </a>
 
-      <div class="nav-section">System</div>
+      <div class="nav-section">系统</div>
       <a class="nav-item" data-nav="settings" href="#settings">
         <span class="nav-glyph" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -56,13 +56,13 @@
             <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v0a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"></path>
           </svg>
         </span>
-        <span class="nav-text">Settings</span>
+        <span class="nav-text">设置</span>
       </a>
     </nav>
 
     <div class="sidebar-footer">
-      <span class="sf-row"><span class="sf-k">VERSION</span><span class="sf-v">1.0</span></span>
-      <span class="sf-row"><span class="sf-k">DRIVER</span><span class="sf-v" id="footerDriver">—</span></span>
+      <span class="sf-row"><span class="sf-k">版本</span><span class="sf-v">1.0</span></span>
+      <span class="sf-row"><span class="sf-k">驱动</span><span class="sf-v" id="footerDriver">—</span></span>
     </div>
   </aside>
 
@@ -72,14 +72,14 @@
     <!-- Topbar -->
     <header class="topbar">
       <div class="topbar-title">
-        <h1 id="topbarHeading">Overview</h1>
+        <h1 id="topbarHeading">总览</h1>
       </div>
       <div class="topbar-meta">
         <span class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">—</span></span>
         <span class="meta-sep" aria-hidden="true"></span>
-        <span class="meta-item"><span class="meta-k">GPUs</span><span class="val" id="tbGpus">—</span></span>
-        <span class="meta-item"><span class="meta-k">Driver</span><span class="val" id="tbDriver">—</span></span>
-        <span class="meta-item"><span class="meta-k">Updated</span><span class="val" id="tbLast">—</span></span>
+        <span class="meta-item"><span class="meta-k">显卡</span><span class="val" id="tbGpus">—</span></span>
+        <span class="meta-item"><span class="meta-k">驱动</span><span class="val" id="tbDriver">—</span></span>
+        <span class="meta-item"><span class="meta-k">更新</span><span class="val" id="tbLast">—</span></span>
       </div>
     </header>
 
@@ -88,38 +88,38 @@
 
       <!-- ─── History viewer (only in history mode) ───────── -->
       <div id="historyPanel" class="control-strip history-panel" hidden>
-        <span class="ctrl-label">History</span>
-        <label class="hist-time"><span>Source</span>
-          <select id="histSource" aria-label="Source">
+        <span class="ctrl-label">历史</span>
+        <label class="hist-time"><span>数据源</span>
+          <select id="histSource" aria-label="数据源">
             <option value="gpu" selected>GPU</option>
-            <option value="system">System</option>
+            <option value="system">系统</option>
           </select>
         </label>
-        <select id="histDate" aria-label="Date"></select>
-        <label class="hist-time"><span>From</span><input id="histStart" type="time" step="60" /></label>
-        <label class="hist-time"><span>To</span><input id="histEnd" type="time" step="60" /></label>
-        <label class="hist-time"><span>GPU</span>
-          <select id="histGpu"><option value="">All</option></select>
+        <select id="histDate" aria-label="日期"></select>
+        <label class="hist-time"><span>起始</span><input id="histStart" type="time" step="60" /></label>
+        <label class="hist-time"><span>结束</span><input id="histEnd" type="time" step="60" /></label>
+        <label class="hist-time"><span>显卡</span>
+          <select id="histGpu"><option value="">全部</option></select>
         </label>
-        <button id="histApply" class="primary" type="button">Apply</button>
-        <button id="histRefresh" type="button">Refresh</button>
+        <button id="histApply" class="primary" type="button">查询</button>
+        <button id="histRefresh" type="button">刷新</button>
         <span class="spacer"></span>
         <span class="hist-status" id="histStatus">—</span>
       </div>
 
       <!-- ─── Sampling strip (only in live mode) ──────────── -->
       <div class="control-strip live-only">
-        <span class="ctrl-label">Sampling</span>
-        <select id="interval" aria-label="Interval">
-          <option value="500">0.5 s</option>
-          <option value="1000" selected>1.0 s</option>
-          <option value="2000">2.0 s</option>
-          <option value="5000">5.0 s</option>
-          <option value="10000">10.0 s</option>
+        <span class="ctrl-label">采样</span>
+        <select id="interval" aria-label="采样间隔">
+          <option value="500">0.5 秒</option>
+          <option value="1000" selected>1.0 秒</option>
+          <option value="2000">2.0 秒</option>
+          <option value="5000">5.0 秒</option>
+          <option value="10000">10.0 秒</option>
         </select>
-        <button id="toggleBtn" class="primary" type="button">Pause</button>
-        <button id="clearBtn" type="button">Clear</button>
-        <button id="exportBtn" type="button">Export CSV</button>
+        <button id="toggleBtn" class="primary" type="button">暂停</button>
+        <button id="clearBtn" type="button">清空</button>
+        <button id="exportBtn" type="button">导出 CSV</button>
         <span class="spacer"></span>
         <span class="ctrl-label">CSV</span>
         <span class="val mono" id="tbCsv">—</span>
@@ -127,35 +127,38 @@
 
       <!-- ─── No-GPU notice (sits above everything else) ─── -->
       <section id="noGpuNotice" class="notice live-only" hidden>
-        <strong>Notice</strong>
-        No NVIDIA GPU detected. This program requires an NVIDIA card with the proprietary driver installed.
+        <strong>提示</strong>
+        未检测到 NVIDIA 显卡。本程序需要安装专有驱动的 NVIDIA 显卡才能采集 GPU 数据，主机监控不受影响。
       </section>
 
       <!-- ─── System health (always visible) ────────────── -->
-      <section class="section" aria-label="System health">
-        <h2 class="section-title">System</h2>
+      <section class="section" aria-label="主机健康">
+        <h2 class="section-title">
+          主机状态
+          <span class="section-hint" id="sysScopeHint">实时快照</span>
+        </h2>
         <div id="sysCardsRow" class="cards-row sys-cards-row"></div>
       </section>
 
       <!-- ─── KPI / GPU Cluster (live only) ──────────────── -->
-      <section class="section live-only gpu-section" aria-label="GPU cluster">
+      <section class="section live-only gpu-section" aria-label="GPU 集群">
         <h2 class="section-title">
-          GPU Cluster
-          <span class="section-hint" id="kpiHint" hidden>Click a card to focus</span>
+          GPU 集群
+          <span class="section-hint" id="kpiHint" hidden>点击卡片可聚焦单卡</span>
         </h2>
         <div id="cardsRow" class="cards-row"></div>
       </section>
 
       <!-- ─── Charts (both modes) ────────────────────────── -->
-      <section class="section gpu-only gpu-section" aria-label="Performance charts">
+      <section class="section gpu-only gpu-section" aria-label="性能曲线">
         <h2 class="section-title">
-          Performance
+          GPU 性能
           <span class="section-hint" id="chartScope"></span>
         </h2>
         <div class="charts-grid">
           <div class="chart-card">
             <div class="chart-card-head">
-              <h3>GPU Utilization</h3>
+              <h3>GPU 利用率</h3>
               <span class="chart-readout" id="chartUtilNow">—</span>
             </div>
             <div class="chart-legend" id="legendUtil"></div>
@@ -165,7 +168,7 @@
           </div>
           <div class="chart-card">
             <div class="chart-card-head">
-              <h3>VRAM Usage</h3>
+              <h3>显存占用</h3>
               <span class="chart-readout" id="chartMemNow">—</span>
             </div>
             <div class="chart-legend" id="legendMem"></div>
@@ -175,7 +178,7 @@
           </div>
           <div class="chart-card">
             <div class="chart-card-head">
-              <h3>Power Draw</h3>
+              <h3>功耗</h3>
               <span class="chart-readout" id="chartPowerNow">—</span>
             </div>
             <div class="chart-legend" id="legendPower"></div>
@@ -185,7 +188,7 @@
           </div>
           <div class="chart-card">
             <div class="chart-card-head">
-              <h3>Temperature</h3>
+              <h3>温度</h3>
               <span class="chart-readout" id="chartTempNow">—</span>
             </div>
             <div class="chart-legend" id="legendTemp"></div>
@@ -197,15 +200,15 @@
       </section>
 
       <!-- ─── System charts (always visible) ─────────────── -->
-      <section class="section sys-only" aria-label="System charts">
+      <section class="section sys-only" aria-label="主机趋势">
         <h2 class="section-title">
-          System Trends
+          主机趋势
           <span class="section-hint" id="sysChartScope"></span>
         </h2>
         <div class="charts-grid">
           <div class="chart-card">
             <div class="chart-card-head">
-              <h3>CPU</h3>
+              <h3>CPU 使用率</h3>
               <span class="chart-readout" id="sysChartCpuNow">—</span>
             </div>
             <div class="chart-legend" id="legendSysCpu"></div>
@@ -215,7 +218,7 @@
           </div>
           <div class="chart-card">
             <div class="chart-card-head">
-              <h3>Memory</h3>
+              <h3>内存使用率</h3>
               <span class="chart-readout" id="sysChartMemNow">—</span>
             </div>
             <div class="chart-legend" id="legendSysMem"></div>
@@ -225,7 +228,7 @@
           </div>
           <div class="chart-card">
             <div class="chart-card-head">
-              <h3>Disk</h3>
+              <h3>磁盘使用率</h3>
               <span class="chart-readout" id="sysChartDiskNow">—</span>
             </div>
             <div class="chart-legend" id="legendSysDisk"></div>
@@ -235,7 +238,7 @@
           </div>
           <div class="chart-card">
             <div class="chart-card-head">
-              <h3>Network</h3>
+              <h3>网络吞吐</h3>
               <span class="chart-readout" id="sysChartNetNow">—</span>
             </div>
             <div class="chart-legend" id="legendSysNet"></div>
@@ -247,16 +250,16 @@
       </section>
 
       <!-- ─── Process table (live only) ──────────────────── -->
-      <section class="section live-only gpu-section" aria-label="Processes">
-        <h2 class="section-title">Processes</h2>
+      <section class="section live-only gpu-section" aria-label="进程列表">
+        <h2 class="section-title">进程</h2>
         <div class="table-wrap">
           <table class="process-table">
             <thead>
               <tr>
-                <th>GPU</th>
+                <th>显卡</th>
                 <th>PID</th>
-                <th>Process</th>
-                <th style="text-align:right">VRAM</th>
+                <th>进程</th>
+                <th style="text-align:right">显存</th>
               </tr>
             </thead>
             <tbody id="procBody"></tbody>

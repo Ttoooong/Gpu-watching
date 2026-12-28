@@ -32,13 +32,21 @@
   --danger-soft:  rgba(248, 113, 113, 0.14);
 
   /* Chart series — categorical, deliberately outside the green/amber/red
-     status palette so a data line is never mistaken for a health state. */
-  --series-0: #38BDF8;   /* sky    */
-  --series-1: #A78BFA;   /* violet */
-  --series-2: #22D3EE;   /* cyan   */
-  --series-3: #F472B6;   /* pink   */
-  --series-4: #818CF8;   /* indigo */
-  --series-5: #2DD4BF;   /* teal   */
+     status palette so a data line is never mistaken for a health state.
+     12 hues: a rack server can easily carry 8 cards, and repeating a hue
+     makes two lines impossible to tell apart. */
+  --series-0:  #38BDF8;   /* sky    */
+  --series-1:  #F472B6;   /* pink   */
+  --series-2:  #A78BFA;   /* violet */
+  --series-3:  #FBBF24;   /* amber  */
+  --series-4:  #34D399;   /* emerald*/
+  --series-5:  #FB923C;   /* orange */
+  --series-6:  #22D3EE;   /* cyan   */
+  --series-7:  #A3E635;   /* lime   */
+  --series-8:  #E879F9;   /* fuchsia*/
+  --series-9:  #60A5FA;   /* blue   */
+  --series-10: #FB7185;   /* rose   */
+  --series-11: #2DD4BF;   /* teal   */
 
   /* Chart chrome */
   --chart-grid:     #1E232C;
@@ -243,11 +251,11 @@ body {
   letter-spacing: -0.015em;
 }
 .topbar-title h1::before {
-  content: "Dashboard · ";
+  content: "实时 · ";
   color: var(--text-3);
   font-weight: 500;
 }
-body[data-mode="history"] .topbar-title h1::before { content: "History · "; }
+body[data-mode="history"] .topbar-title h1::before { content: "历史 · "; }
 
 .topbar-meta {
   display: flex;
@@ -341,6 +349,7 @@ body[data-mode="history"] .topbar-title h1::before { content: "History · "; }
   white-space: nowrap;
 }
 .section-hint:not(:empty)::after { content: none; }
+.section-hint[hidden] { display: none; }
 
 /* Control strip / buttons --------------------------------------------- */
 
@@ -354,6 +363,9 @@ body[data-mode="history"] .topbar-title h1::before { content: "History · "; }
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
+/* `display: flex` above would otherwise beat the UA's `[hidden] { display: none }`
+   and leave the history strip visible in live mode. */
+.control-strip[hidden] { display: none; }
 .control-strip .ctrl-label {
   font-size: 10px;
   font-weight: 700;
@@ -584,17 +596,26 @@ body[data-mode="history"] .topbar-title h1::before { content: "History · "; }
 
 /* CPU per-core stripe */
 
+/* Per-core load strip.
+
+   A modern CPU has 64-256 cores, which cannot be shown as one bar each in a
+   ~200px card without turning into a grey grid. So the cores are binned into
+   a fixed number of columns and each column shows the *peak* load of its
+   range — the strip answers "is any core saturated", not "which core". */
 .cpu-cores {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(6px, 1fr));
-  gap: 3px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
   height: 30px;
 }
 .cpu-cores .core {
-  border-radius: 2px;
+  border-radius: 1.5px;
   background: var(--text-3);
-  min-height: 3px;
-  align-self: flex-end;
+  min-height: 2px;
+  flex: 1 1 0;
+  min-width: 3px;
+  /* Cap the bar width so a 2-core box does not show two huge slabs. */
+  max-width: 14px;
   transition: background-color 220ms, height 220ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
