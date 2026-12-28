@@ -158,7 +158,7 @@ web/
 - **图例交互**：图例命中测试 → `applyVisibility()` → 同步更新四张图 + KPI 卡片 + 顶部"仅 X 张卡"提示。
 - **历史模式**：关 SSE、清实时曲线、把所有 chart 切到 `xMode="fixed"`、按窗口查 CSV、按时间戳直接喂 `series[i].points`。
 - **字体**：只用系统字体栈（`system-ui` / `ui-monospace`），不挂任何 CDN webfont —— 局域网内无外网的机器也能立刻正常渲染，不会先卡住再换字体。
-- **无 GPU 降级**：检测不到 NVIDIA 卡时，自动隐藏 GPU Cluster / Performance / Processes 三段，只留主机面板。
+- **无 GPU 降级**：检测不到 NVIDIA 卡时，自动隐藏 GPU Cluster / Performance / Processes 三段，只留主机面板；历史视图的数据源也自动从 GPU 切到 System（GPU CSV 无数据行，否则会是一个空白页）。
 
 ---
 

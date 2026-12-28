@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
   <title>GPU Watching</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- No webfont CDN: the panel must render instantly on any LAN host,
+       including machines with no internet access. -->
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body data-mode="live" data-hist-source="gpu">
@@ -139,7 +138,7 @@
       </section>
 
       <!-- ─── KPI / GPU Cluster (live only) ──────────────── -->
-      <section class="section live-only" aria-label="GPU cluster">
+      <section class="section live-only gpu-section" aria-label="GPU cluster">
         <h2 class="section-title">
           GPU Cluster
           <span class="section-hint" id="kpiHint" hidden>Click a card to focus</span>
@@ -148,7 +147,7 @@
       </section>
 
       <!-- ─── Charts (both modes) ────────────────────────── -->
-      <section class="section gpu-only" aria-label="Performance charts">
+      <section class="section gpu-only gpu-section" aria-label="Performance charts">
         <h2 class="section-title">
           Performance
           <span class="section-hint" id="chartScope"></span>
@@ -248,7 +247,7 @@
       </section>
 
       <!-- ─── Process table (live only) ──────────────────── -->
-      <section class="section live-only" aria-label="Processes">
+      <section class="section live-only gpu-section" aria-label="Processes">
         <h2 class="section-title">Processes</h2>
         <div class="table-wrap">
           <table class="process-table">

@@ -467,7 +467,7 @@
       this._plot = { x0, x1, y0, y1, xMin, xMax };
 
       // ---- grid + y axis ----
-      ctx.font = '10px "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.textBaseline = "middle";
       ctx.textAlign = "right";
       ctx.lineWidth = 1;
@@ -499,9 +499,9 @@
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
         ctx.fillStyle = TOKENS.emptyText;
-        ctx.font = '9px "JetBrains Mono", ui-monospace, Menlo, monospace';
+        ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.fillText(this.opts.unit, x0 + 2, y0 - 12);
-        ctx.font = '10px "JetBrains Mono", ui-monospace, Menlo, monospace';
+        ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
       }
 
       // ---- series ----
@@ -514,7 +514,7 @@
         ctx.fillStyle = TOKENS.emptyText;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.font = '12px "Inter", system-ui, sans-serif';
+        ctx.font = '12px system-ui, -apple-system, sans-serif';
         ctx.fillText("Waiting for data…", (x0 + x1) / 2, (y0 + y1) / 2);
       }
 
@@ -1607,6 +1607,8 @@
   // ============================================================
   function applyStatus(s) {
     state.available = s.available;
+    // Drives CSS that removes the GPU cluster / charts / process table.
+    document.body.dataset.gpu = s.available ? "on" : "off";
     state.running = s.running;
     state.intervalMs = s.interval_ms;
     state.gpuNames = s.gpu_names || [];
@@ -1626,6 +1628,10 @@
 
     if (!s.available) {
       els.noGpuNotice.hidden = false;
+      // The GPU CSV has no rows without a card, so history must fall back to
+      // the system log — otherwise the panel is a blank page.
+      els.histSource.querySelector('option[value="gpu"]').disabled = true;
+      els.histSource.value = "system";
       els.cardsRow.innerHTML = "";
       state.cards = [];
       if (!state.running) {
@@ -1636,6 +1642,7 @@
     }
 
     els.noGpuNotice.hidden = true;
+    els.histSource.querySelector('option[value="gpu"]').disabled = false;
     els.statusText.textContent = state.running ? "Streaming" : "Paused";
     els.statusPill.className = "status-pill " + (state.running ? "ok" : "warn");
 

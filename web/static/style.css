@@ -45,9 +45,11 @@
   --chart-axis:     #5D6675;
   --chart-crosshair:rgba(255, 255, 255, 0.28);
 
-  /* Typography */
-  --font-sans:    "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono:    "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Typography — system stacks only. Nothing to download, nothing to FOUT. */
+  --font-sans:    system-ui, -apple-system, "Segoe UI", Roboto,
+                  "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono:    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+                  "Liberation Mono", monospace;
 
   /* Geometry */
   --radius-sm: 6px;
@@ -847,6 +849,10 @@ body[data-mode="history"] .live-only    { display: none; }
 /* In history mode only the relevant chart family stays on screen. */
 body[data-mode="history"][data-hist-source="system"] .gpu-only { display: none; }
 body[data-mode="history"][data-hist-source="gpu"]    .sys-only { display: none; }
+
+/* Without an NVIDIA card there is nothing to show in the GPU sections, so
+   they are dropped entirely instead of rendering empty charts. */
+body[data-gpu="off"] .gpu-section { display: none; }
 
 /* Responsive ---------------------------------------------------------- */
 
