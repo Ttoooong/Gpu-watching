@@ -895,6 +895,10 @@
     const usedGB = usedMb != null ? (usedMb / 1024).toFixed(1) : "—";
     const totalGB = totalMb > 0 ? (totalMb / 1024).toFixed(1) : "—";
     refs.mem.textContent = totalGB === "—" ? `${usedGB} GB` : `${usedGB} / ${totalGB} GB`;
+    // Hover the value to see which number is which.
+    refs.mem.title = totalGB === "—"
+      ? "已用显存"
+      : `已用 ${usedGB} GB / 总量 ${totalGB} GB`;
     const memLevel = severityToLevel(severityMem(memPct));
     refs.mem.className = "v col-mem" +
       (memLevel === "warn" ? " warn" : memLevel === "crit" ? " crit" : "");
