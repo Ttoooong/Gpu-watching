@@ -1697,9 +1697,13 @@
   // Init
   // ============================================================
   function applyStatus(s) {
-    state.available = s.available;
+    // A card can be enumerated but yield no samples (driver in a bad state,
+    // device busy at the NVML level). Treat "no names" as "no GPU" so the
+    // panel never shows empty GPU blocks.
+    const hasGpu = !!(s.available && s.gpu_names && s.gpu_names.length);
+    state.available = hasGpu;
     // Drives CSS that removes the GPU cluster / charts / process table.
-    document.body.dataset.gpu = s.available ? "on" : "off";
+    document.body.dataset.gpu = hasGpu ? "on" : "off";
     state.running = s.running;
     state.intervalMs = s.interval_ms;
     state.gpuNames = s.gpu_names || [];
@@ -1708,7 +1712,7 @@
     els.tbDriver.textContent = s.driver_version || "—";
     els.footerDriver.textContent = s.driver_version || "—";
     els.tbGpus.textContent = s.gpu_count != null
-      ? `${s.gpu_count} GPU${s.gpu_count === 1 ? "" : "s"}`
+      ? `${s.gpu_count} 张显卡`
       : "—";
     els.tbCsv.textContent = s.current_csv ? s.current_csv.split(/[/\\]/).pop() : "—";
 
@@ -1717,7 +1721,7 @@
     els.toggleBtn.disabled = false;
     applyToggleButton();
 
-    if (!s.available) {
+    if (!hasGpu) {
       els.noGpuNotice.hidden = false;
       // The GPU CSV has no rows without a card, so history must fall back to
       // the system log — otherwise the panel is a blank page.
@@ -1774,8 +1778,9 @@
 
     let status;
     try { status = await fetchStatus(); }
-    catch (e) { alert("Cannot reach server: " + e.message); return; }
+    catch (e) { alert("无法连接服务器：" + e.message); return; }
     applyStatus(status);
+    loadBuildId();
 
     connectSSE();
 

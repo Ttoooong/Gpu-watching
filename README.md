@@ -32,6 +32,14 @@ python main.py --port 9000 --no-auto
 
 打开浏览器访问 `http://localhost:8000` 即可。
 
+### 更新代码后
+
+改了代码没生效？按顺序排查：
+
+1. **重启服务** —— `web/server.py` 的改动需要重启进程（用 `--reload` 可自动重启）。
+2. **刷新浏览器** —— 面板的静态资源带 `Cache-Control: no-store`，普通刷新即可拿到新版本，不需要强制刷新（Ctrl+Shift+R）。
+3. **看侧栏底部的「构建」号** —— 那是当前前端文件的哈希。刷新后它变了就说明新代码已经生效；如果没变，说明服务进程还在跑旧代码，回到第 1 步。
+
 ### CLI
 
 | Flag        | Default | 说明                       |
@@ -96,6 +104,7 @@ python main.py --port 9000 --no-auto
 | ----------------------------- | ----------------------------------------- |
 | `GET /`                       | 单页应用                                  |
 | `GET /api/status`             | 当前状态、driver、CSV 路径、system 摘要   |
+| `GET /api/build`              | 前端构建哈希（侧栏「构建」号，用于确认代码已更新） |
 | `GET /api/history`            | 内存里的 ring buffer（最近 ~10 分钟）     |
 | `GET /api/stream`             | SSE 实时推送                              |
 | `POST /api/control/start`     | 开始采样                                  |
