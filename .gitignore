@@ -34,3 +34,6 @@ test_*.png
 
 # Uploaded scratch files (screenshots pasted into chat, etc.)
 .uploads/
+
+# Local verification sandbox (stub servers + playwright scripts)
+.verify/

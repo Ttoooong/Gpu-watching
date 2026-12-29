@@ -194,9 +194,6 @@ def _compute_build_id() -> str:
     return h.hexdigest()[:8]
 
 
-BUILD_ID = _compute_build_id()
-
-
 @app.middleware("http")
 async def _no_cache_static(request: Request, call_next):
     """Never let the browser cache the panel's HTML/CSS/JS.
@@ -217,7 +214,10 @@ async def _no_cache_static(request: Request, call_next):
 
 @app.get("/api/build")
 async def get_build() -> dict:
-    return {"build": BUILD_ID}
+    # Computed per request, not cached at import time: with `--reload` the
+    # module is re-imported, but without it the hash must still reflect the
+    # files currently on disk.
+    return {"build": _compute_build_id()}
 
 
 @app.get("/")
