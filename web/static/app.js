@@ -58,6 +58,7 @@
     tbLast:          $("tbLast"),
     tbCsv:           $("tbCsv"),
     footerDriver:    $("footerDriver"),
+    footerBuild:     $("footerBuild"),
 
     navItems:        document.querySelectorAll(".nav-item"),
 
@@ -1319,6 +1320,21 @@
     const r = await fetch("/api/status");
     return await r.json();
   }
+
+  /**
+   * Show the server's front-end build hash in the sidebar.
+   * If this number changes after a refresh, the new code really is live.
+   */
+  async function loadBuildId() {
+    if (!els.footerBuild) return;
+    try {
+      const r = await (await fetch("/api/build")).json();
+      els.footerBuild.textContent = r.build || "—";
+    } catch {
+      els.footerBuild.textContent = "—";
+    }
+  }
+
   async function postJSON(url, body) {
     const r = await fetch(url, {
       method: "POST",

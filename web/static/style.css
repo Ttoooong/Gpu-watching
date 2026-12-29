@@ -561,12 +561,34 @@ body[data-mode="history"] .topbar-title h1::before { content: "历史 · "; }
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px 14px;
 }
-.kv-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-/* GPU cards: VRAM gets the full first row — "12.4 / 24.0 GB" needs the width,
-   while Power and Temp are short enough to share the second row. */
-.kv-grid-gpu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.kv-grid-gpu .kv-wide { grid-column: 1 / -1; }
+/* Single-column key/value rows.
+   Two columns inside a narrow card forced values like "2015.5 GB" and
+   "118.1 W" to wrap or get clipped, and the ellipsis hid the real number.
+   One row per metric — label left, value right — always fits. */
+.kv-grid.cols-2,
+.kv-grid-gpu {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+.kv-grid.cols-2 .kv,
+.kv-grid-gpu .kv {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.kv-grid.cols-2 .kv .k,
+.kv-grid-gpu .kv .k {
+  flex: 0 0 auto;
+}
+.kv-grid.cols-2 .kv .v,
+.kv-grid-gpu .kv .v {
+  text-align: right;
+  overflow: visible;
+  text-overflow: clip;
+}
+.kv-grid-gpu .kv-wide { grid-column: auto; }
 .kv {
   display: flex;
   flex-direction: column;

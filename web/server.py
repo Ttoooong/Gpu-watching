@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import hashlib
 import io
 import json
 import logging
@@ -180,6 +181,43 @@ async def _on_shutdown() -> None:  # pragma: no cover - lifecycle
 
 # Static files
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+# Build id — a short hash of the front-end assets. The sidebar shows it so a
+# user can tell at a glance whether the browser is running the latest code.
+def _compute_build_id() -> str:
+    h = hashlib.sha256()
+    for name in ("index.html", "app.js", "style.css"):
+        f = STATIC_DIR / name
+        if f.exists():
+            h.update(f.read_bytes())
+    return h.hexdigest()[:8]
+
+
+BUILD_ID = _compute_build_id()
+
+
+@app.middleware("http")
+async def _no_cache_static(request: Request, call_next):
+    """Never let the browser cache the panel's HTML/CSS/JS.
+
+    StaticFiles answers with an ETag/Last-Modified, so a browser happily keeps
+    serving an old bundle after the files on disk have been replaced. That is
+    the #1 cause of "I updated the code but the page still looks the same".
+    """
+    path = request.url.path
+    if path == "/" or path.startswith("/static/"):
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+        return response
+    return await call_next(request)
+
+
+@app.get("/api/build")
+async def get_build() -> dict:
+    return {"build": BUILD_ID}
 
 
 @app.get("/")
